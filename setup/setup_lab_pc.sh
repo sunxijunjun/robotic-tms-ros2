@@ -75,7 +75,7 @@ Host github-robotms-vision
     IdentitiesOnly yes
 EOF
 chmod 600 ~/.ssh/config
-ssh-keygen -F github.com > /dev/null || ssh-keyscan -t ed25519 github.com >> ~/.ssh/known_hosts 2> /dev/null
+ssh-keygen -F github.com > /dev/null 2>&1 || ssh-keyscan -t ed25519 github.com >> ~/.ssh/known_hosts 2> /dev/null
 if [ ! -d "$VISION_DIR/.git" ]; then
   mkdir -p "$(dirname "$VISION_DIR")"
   if ! git clone -b "$VISION_BRANCH" "$VISION_REPO" "$VISION_DIR"; then
