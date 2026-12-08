@@ -1,4 +1,5 @@
 <root BTCPP_format="4">
+<!-- UC4 not fitted: distance checks off. Set back to "true" when the UC4 is installed. -->
   <BehaviorTree ID="ApproachTcpZForceBandTest">
     <Sequence name="approach_tcp_z_force_band_test_seq">
       <CheckSystemReady
@@ -13,6 +14,7 @@
         link2="dummy_head"
         allowed="true"/>
       <ApproachTcpZForceBand
+        enable_distance_guard="false"
         name="approach_force_band"
         planning_group="ur_arm"
         tcp_link="ur10e_tcp"

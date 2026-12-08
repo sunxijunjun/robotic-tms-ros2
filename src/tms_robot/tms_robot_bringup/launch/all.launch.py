@@ -104,15 +104,16 @@ def generate_launch_description():
             # Closing the control panel window shuts the whole stack down.
             RegisterEventHandler(OnProcessExit(target_action=ui_node,
                 on_exit=[Shutdown(reason="control panel closed")])),
-            IncludeLaunchDescription(
-                PythonLaunchDescriptionSource(
-                    os.path.join(
-                        bringup_share,
-                        "launch",
-                        "uc4_only.launch.py",
-                    )
-                )
-            ),
+            # UC4 not fitted: driver off. Uncomment when the UC4 is installed.
+            # IncludeLaunchDescription(
+            #     PythonLaunchDescriptionSource(
+            #         os.path.join(
+            #             bringup_share,
+            #             "launch",
+            #             "uc4_only.launch.py",
+            #         )
+            #     )
+            # ),
             IncludeLaunchDescription(
                 PythonLaunchDescriptionSource(
                     os.path.join(

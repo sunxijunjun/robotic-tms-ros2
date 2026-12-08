@@ -1,4 +1,5 @@
 <root BTCPP_format="4">
+<!-- UC4 not fitted: distance checks off. Set back to "true" when the UC4 is installed. -->
   <BehaviorTree ID="SensorWatchTest">
     <Sequence name="sensor_watch_test_seq">
       <ReportStatus
@@ -9,7 +10,7 @@
         duration_sec="10.0"
         publish_period_sec="1.0"
         watch_force="true"
-        watch_distance="true"
+        watch_distance="false"
         watch_target_pose="true"
         force_freshness_sec="0.20"
         distance_freshness_sec="0.20"
