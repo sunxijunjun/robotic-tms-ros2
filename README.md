@@ -67,6 +67,25 @@ src/tms_robot/tms_robot_bringup/desktop/failure_filter.sh ~/tms_session_logs/ses
 
 The camera target pipeline is not part of this repository. `run_all_launch_with_camera.sh` expects the pipeline in `~/Documents/TMS/local_codes/camera_ros2_topic`.
 
+## Robot PC setup and sync
+
+The robot PC runs a native install. The Docker image is no longer used. The robot PC is set up once with:
+
+```bash
+git clone https://github.com/sunxijunjun/robotic-tms-ros2.git ~/tms_ws
+bash ~/tms_ws/setup/setup_lab_pc.sh
+```
+
+The script installs the same ROS packages (dated snapshot) and Python package versions as the former Docker image. It also clones the private camera repository `ROBOTMS_Vision` with a read-only deploy key, builds the workspace, and creates the desktop icon. On the first run the script prints the deploy key, which has to be added on GitHub before the script is run again.
+
+Code flows in one direction only: dev PC, then GitHub, then robot PC. Code is never edited on the robot PC. Data flows back with `rsync`. From the dev PC (SSH host alias `tmslab`):
+
+```bash
+./lab.sh status   # commits on the robot PC, robot stack state, last failure log
+./lab.sh deploy   # git pull both repositories and rebuild; refused while the robot stack runs
+./lab.sh pull     # copy logs and calibration results to ~/tms_lab_data
+```
+
 ## Hand-eye calibration (developer task)
 
 The wrist camera (D405) is calibrated against the flange by the `hand_eye_calibration` task. The task is shown in the UI task list when "Show developer tasks" is checked. A confirmation dialog lists the preparation steps before the robot moves.
