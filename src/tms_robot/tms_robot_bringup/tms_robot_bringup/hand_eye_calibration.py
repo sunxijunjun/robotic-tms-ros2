@@ -54,7 +54,7 @@ SQUARE_M = 0.020
 MARKER_M = 0.015
 BOARD_DICT = cv2.aruco.DICT_5X5_50   # board uses IDs 0-43; 5X5 dictionaries share a prefix
 MIN_CORNERS = 20            # of 70 inner corners, per frame
-RS_SERIAL = '409122273275'  # D405 eye-in-hand (pinned)
+RS_SERIAL = '261922270626'  # D405 eye-in-hand (pinned)
 RS_W, RS_H, RS_FPS = 1280, 720, 30   # 2x the pixels per square of 640x480
 TCP_OFFSET_M = np.array([0.0, 0.0, 0.190])   # coil face from flange, as the camera pipeline expects
 
