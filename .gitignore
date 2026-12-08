@@ -4,3 +4,4 @@ log/
 .vscode/browse.vc.db
 .idea/
 __pycache__/
+tms_session_logs_from_lab/

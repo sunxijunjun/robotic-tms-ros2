@@ -30,8 +30,16 @@ export QT_QPA_PLATFORM=xcb
 # wall-clock time, colors stripped. One file per bringup session.
 LOG_DIR="$HOME/tms_session_logs"
 mkdir -p "$LOG_DIR"
-SESSION_LOG="$LOG_DIR/session_$(date +%F_%H-%M-%S).log"
+STAMP=$(date +%F_%H-%M-%S)
+SESSION_LOG="$LOG_DIR/session_$STAMP.log"
+# Failures only (errors, crashes, robot faults, failed motions), deduplicated:
+# the file to read first and to share with the team when something goes wrong.
+FAILURE_LOG="$LOG_DIR/failures_$STAMP.log"
+{ echo "# TMS failure log  session=$SESSION_LOG  host=$(hostname)"
+  echo "# workspace commit: $(git -C "$WS_DIR" describe --always --dirty 2> /dev/null || echo unknown)"
+} > "$FAILURE_LOG"
 echo "Session log: $SESSION_LOG"
+echo "Failure log: $FAILURE_LOG"
 export PYTHONUNBUFFERED=1   # launch's own stdout is a pipe now; keep it line-buffered
 set -o pipefail
 # The log writers ignore SIGINT so Ctrl+C in this terminal still captures the
@@ -39,4 +47,9 @@ set -o pipefail
 ros2 launch tms_robot_bringup all.launch.py 2>&1 \
   | { trap '' INT; shopt -s extglob
       while IFS= read -r line; do printf '%(%F %T)T %s\n' -1 "${line//$'\e'\[*([0-9;])m/}"; done; } \
-  | { trap '' INT; exec tee "$SESSION_LOG"; }
+  | { trap '' INT; exec tee "$SESSION_LOG" >(bash "$SCRIPT_DIR/failure_filter.sh" >> "$FAILURE_LOG"); }
+rc=$?
+sleep 0.5   # let the filter write its end-of-session summary
+echo ""
+echo "Failures this session: $(grep -m1 -o '^=== [0-9]* failure lines, [0-9]* distinct' "$FAILURE_LOG" || echo 'summary missing') -> $FAILURE_LOG"
+exit $rc

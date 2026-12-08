@@ -59,6 +59,12 @@ Single parts of the system start with the `*_only.launch.py` files in `tms_robot
 
 The desktop script `run_all_launch.sh` stops any earlier stack before a new start. The script writes one time-stamped log per session to `~/tms_session_logs`.
 
+A failure log `failures_<time>.log` is written next to each session log. It holds only errors, crashes, Python tracebacks, robot safety events, UR driver faults, and failed motions. Repeated messages are collapsed, and a summary with repeat counts is added at the end. The workspace commit is recorded in the header. This file should be read first and attached to bug reports. An older session log can be filtered the same way:
+
+```bash
+src/tms_robot/tms_robot_bringup/desktop/failure_filter.sh ~/tms_session_logs/session_<time>.log
+```
+
 The camera target pipeline is not part of this repository. `run_all_launch_with_camera.sh` expects the pipeline in `~/Documents/TMS/local_codes/camera_ros2_topic`.
 
 ## Helper scripts
