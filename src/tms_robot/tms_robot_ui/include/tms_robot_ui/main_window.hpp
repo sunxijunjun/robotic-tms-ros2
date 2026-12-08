@@ -94,8 +94,11 @@ private:
   QMap<QString, QTreeWidgetItem *> node_items_;
   QCheckBox * show_developer_tasks_checkbox_{nullptr};
   void populateTaskSelector(bool show_developer_tasks);
-  void startDemoOperator();
-  QProcess * demo_process_{nullptr};
+  // Script tasks (demo_operator, hand_eye_calibration) run as a child
+  // process, one at a time: they all drive the robot.
+  void startScript(const QString & name);
+  QProcess * script_process_{nullptr};
+  QString script_name_;
   RollingPlotWidget * force_plot_{nullptr};
   RollingPlotWidget * distance_plot_{nullptr};
 };

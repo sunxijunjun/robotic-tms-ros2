@@ -14,6 +14,7 @@
 #include <QFile>
 #include <QHeaderView>
 #include <QHBoxLayout>
+#include <QMessageBox>
 #include <QPushButton>
 #include <QRegularExpression>
 #include <QTimer>
@@ -190,7 +191,29 @@ void MainWindow::onZeroClicked() {
 
 void MainWindow::onStartClicked() {
   if (selectedTaskName() == "demo_operator") {
-    startDemoOperator();
+    startScript("demo_operator");
+    return;
+  }
+  if (selectedTaskName() == "hand_eye_calibration") {
+    if (state_label_->text().endsWith("RUNNING")) {
+      onLogMessage("hand_eye_calibration: wait for the running task to finish first");
+      return;
+    }
+    const auto answer = QMessageBox::warning(this, "Hand-eye calibration",
+      "The robot will move by itself: up to 20 cm from the current pose, "
+      "tilting the tool up to 30 degrees. MoveIt checks collisions only "
+      "against the cell model, not against people or loose objects.\n\n"
+      "Before you continue:\n"
+      "  - Remove the head/phantom and anything near the coil.\n"
+      "  - Fix the ChArUco board (11x8, 20 mm squares) flat on the table, in view of the wrist camera. It must not move.\n"
+      "  - Start with the flange at least 15 cm above the robot base.\n"
+      "  - Keep a hand on the e-stop.\n\n"
+      "The camera pipeline pauses during calibration and restarts afterwards. "
+      "Cancel Task stops the robot.\n\nStart calibration?",
+      QMessageBox::Yes | QMessageBox::No, QMessageBox::No);
+    if (answer == QMessageBox::Yes) {
+      startScript("hand_eye_calibration");
+    }
     return;
   }
   const double tcp_offset_z_mm = tcp_offset_spinbox_->value();
@@ -214,39 +237,43 @@ void MainWindow::onStartClicked() {
 
 void MainWindow::onCancelClicked() {
   onLogMessage("Cancel button pressed");
-  // Operator cancel outranks the demo loop: stop the script first so it sends
-  // no further goals, then cancel the goal currently running in the executor.
-  if (demo_process_ && demo_process_->state() != QProcess::NotRunning) {
-    ::kill(static_cast<pid_t>(demo_process_->processId()), SIGINT);
+  // Operator cancel outranks script tasks: stop the script first so it sends
+  // no further goals (SIGINT also makes hand_eye_calibration stop the robot),
+  // then cancel the goal currently running in the executor.
+  if (script_process_ && script_process_->state() != QProcess::NotRunning) {
+    ::kill(static_cast<pid_t>(script_process_->processId()), SIGINT);
   }
   ros_bridge_->cancelTask();
 }
 
-void MainWindow::startDemoOperator() {
-  if (demo_process_ && demo_process_->state() != QProcess::NotRunning) {
-    onLogMessage("demo_operator already running");
+void MainWindow::startScript(const QString & name) {
+  if (script_process_ && script_process_->state() != QProcess::NotRunning) {
+    onLogMessage(script_name_ + " already running");
     return;
   }
-  if (!demo_process_) {
-    demo_process_ = new QProcess(this);
-    demo_process_->setProcessChannelMode(QProcess::MergedChannels);
-    connect(demo_process_, &QProcess::readyReadStandardOutput, this, [this]() {
+  if (!script_process_) {
+    script_process_ = new QProcess(this);
+    script_process_->setProcessChannelMode(QProcess::MergedChannels);
+    connect(script_process_, &QProcess::readyReadStandardOutput, this, [this]() {
       static const QRegularExpression ansi("\x1b\\[[0-9;]*m");
-      const auto chunk = QString::fromUtf8(demo_process_->readAllStandardOutput());
+      const auto chunk = QString::fromUtf8(script_process_->readAllStandardOutput());
       for (auto line : chunk.split('\n', Qt::SkipEmptyParts)) {
         onLogMessage(line.remove(ansi));
       }
     });
-    connect(demo_process_,
+    connect(script_process_,
       qOverload<int, QProcess::ExitStatus>(&QProcess::finished), this,
-      [this](int, QProcess::ExitStatus) { onLogMessage("demo_operator stopped"); });
+      [this](int code, QProcess::ExitStatus) {
+        onLogMessage(script_name_ + " stopped (exit code " + QString::number(code) + ")");
+      });
   }
   // Run the executable directly: `ros2 run` swallows SIGINT instead of
-  // forwarding it to its child, so the Cancel button could never stop the loop.
+  // forwarding it to its child, so the Cancel button could never stop it.
+  script_name_ = name;
   const auto exe = QString::fromStdString(
-    ament_index_cpp::get_package_prefix("tms_robot_bringup") + "/lib/tms_robot_bringup/demo_operator");
-  demo_process_->start(exe, QStringList{});
-  onLogMessage("demo_operator started");
+    ament_index_cpp::get_package_prefix("tms_robot_bringup") + "/lib/tms_robot_bringup/") + name;
+  script_process_->start(exe, QStringList{});
+  onLogMessage(name + " started");
 }
 
 void MainWindow::onTaskStateUpdated(const QString & task_name,
@@ -387,6 +414,7 @@ void MainWindow::populateTaskSelector(bool show_developer_tasks) {
     task_selector_->addItem("sensor_watch_test");
     task_selector_->addItem("wait_for_target_pose_test");
     task_selector_->addItem("move_tcp_relative");
+    task_selector_->addItem("hand_eye_calibration");
   }
   const int index = task_selector_->findText(current_task);
   if (index >= 0) {

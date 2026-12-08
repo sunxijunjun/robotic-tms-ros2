@@ -67,6 +67,16 @@ src/tms_robot/tms_robot_bringup/desktop/failure_filter.sh ~/tms_session_logs/ses
 
 The camera target pipeline is not part of this repository. `run_all_launch_with_camera.sh` expects the pipeline in `~/Documents/TMS/local_codes/camera_ros2_topic`.
 
+## Hand-eye calibration (developer task)
+
+The wrist camera (D405) is calibrated against the flange by the `hand_eye_calibration` task. The task is shown in the UI task list when "Show developer tasks" is checked. A confirmation dialog lists the preparation steps before the robot moves.
+
+The task is a ROS 2 port of the dev script `find_keypoints/0_5_calibrate_hand_eye.py`. The same waypoints and AX=XB solve are used. A ChArUco board replaces the single AprilTag, because its 70 corners give a more accurate pose and still work when the board is partly out of view. The motions are planned by MoveIt as collision-checked Cartesian paths, so the robot stays under ROS control. Waypoints that cannot be reached without collision are skipped. The flange pose is read from TF, so the pendant TCP setting does not matter.
+
+The camera pipeline is paused during calibration and restarted afterwards. The result is written to `~/Documents/TMS/local_codes/find_keypoints/calibration/T_tcp_cam.npy`, and the previous file is backed up. A report `calib_report_<time>.md` is written next to it. "Cancel Task" stops the robot and aborts the calibration. Nothing is saved if fewer than 8 poses were captured.
+
+The board is `src/tms_robot/tms_robot_bringup/calibration_target/charuco_260x200_8x11_20_15_DICT_5X5.pdf` (11 x 8 squares, 20 mm squares, 15 mm markers). It should be printed at 100% scale on matte paper and glued flat onto a rigid plate. The width of 10 squares should be measured with calipers, and `SQUARE_M` at the top of `tms_robot_bringup/hand_eye_calibration.py` should be set to that width divided by 10. The board must be fixed to the table during the whole run. OpenCV 4.7 or newer is required.
+
 ## Helper scripts
 
 The scripts in the workspace root call MoveIt services only and do not move the robot.
